@@ -334,6 +334,8 @@ private struct AppCheckboxRow: View {
         case .installed(let v):
             Text("v\(v)")
                 .font(.caption2.monospaced())
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
                 .padding(.horizontal, 5)
                 .padding(.vertical, 2)
                 .background(.green.opacity(0.14), in: Capsule())
@@ -341,6 +343,8 @@ private struct AppCheckboxRow: View {
         case .upToDate(let v):
             Text("✓ \(v)")
                 .font(.caption2.monospaced())
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
                 .padding(.horizontal, 5)
                 .padding(.vertical, 2)
                 .background(.green.opacity(0.14), in: Capsule())
@@ -348,6 +352,8 @@ private struct AppCheckboxRow: View {
         case .updateAvailable(_, let latest):
             Text("↑ \(latest)")
                 .font(.caption2.monospaced().bold())
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
                 .padding(.horizontal, 5)
                 .padding(.vertical, 2)
                 .background(.orange.opacity(0.18), in: Capsule())
