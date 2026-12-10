@@ -281,11 +281,14 @@ function renderCommunityResults() {
 
 // MARK: - Dual Handoff: Deep Link, .ninitemac Profile, and Single-Click Fresh-Mac Bootstrap
 
+const SAFE_TOKEN_RE = /^[a-z0-9@._+-]+$/;
+
 function getSelectedTokens() {
   const allAppsMap = new Map([...state.catalog.apps, ...state.customApps.values()].map((a) => [a.id, a]));
   return [...state.selectedIds]
     .sort()
-    .map((id) => ({ id, token: allAppsMap.get(id)?.caskToken || id }));
+    .map((id) => ({ id, token: (allAppsMap.get(id)?.caskToken || id).toLowerCase() }))
+    .filter((x) => SAFE_TOKEN_RE.test(x.token));
 }
 
 function buildDeepLink(autostart = true) {
@@ -342,14 +345,27 @@ echo "================================================================"
 echo ""
 
 python3 - <<'PYEOF'
-import hashlib, json, os, platform, plistlib, shutil, subprocess, sys, tempfile, urllib.request
+import hashlib, json, os, platform, plistlib, re, shlex, shutil, subprocess, sys, tempfile, urllib.request
 
-TOKENS = ${tokensJSON}
+TOKENS = [t for t in ${tokensJSON} if re.fullmatch(r"[a-z0-9@._+-]+", t)]
 ARCH = "arm64" if platform.machine() == "arm64" else "x86_64"
 ARM_VARS = ["arm64_tahoe", "arm64_sequoia", "arm64_sonoma", "arm64_ventura", "arm64_monterey"]
 INTEL_VARS = ["tahoe", "sequoia", "sonoma", "ventura", "monterey"]
 PENDING_PKGS = []
 TMP_ROOT = tempfile.mkdtemp(prefix="ninitemac-bootstrap-")
+
+def verify_pkg_signature(pkg_path):
+    proc = subprocess.run(["/usr/sbin/pkgutil", "--check-signature", pkg_path], capture_output=True, text=True)
+    if proc.returncode != 0 or "Status: signed" not in proc.stdout:
+        raise RuntimeError(f"Blocked unsigned or invalid .pkg signature: {os.path.basename(pkg_path)}")
+
+def has_developer_team_id(app_path):
+    proc = subprocess.run(["/usr/bin/codesign", "-dv", app_path], capture_output=True, text=True)
+    for line in proc.stderr.splitlines():
+        if line.startswith("TeamIdentifier="):
+            val = line.split("=", 1)[1].strip()
+            return bool(val and val != "not set")
+    return False
 
 def fetch_cask(token):
     url = f"https://formulae.brew.sh/api/cask/{token}.json"
@@ -420,10 +436,12 @@ for token in TOKENS:
     mount_point = None
     try:
         name, version, dl_url, expected_sha = fetch_cask(token)
+        if not dl_url or not dl_url.lower().startswith("https://"):
+            raise RuntimeError(f"Blocked non-HTTPS download URL for {name}: {dl_url}")
         print(f"→ [{name}] v{version} ({ARCH})")
         filename = os.path.basename(dl_url.split("?")[0]) or f"{token}.download"
         dest = os.path.join(stage, filename)
-        subprocess.run(["/usr/bin/curl", "-fL", "--progress-bar", "-o", dest, dl_url], check=True)
+        subprocess.run(["/usr/bin/curl", "--proto", "=https", "--proto-redir", "=https", "--tlsv1.2", "-fL", "--progress-bar", "-o", dest, dl_url], check=True)
 
         if expected_sha:
             actual_sha = sha256_file(dest)
@@ -438,8 +456,9 @@ for token in TOKENS:
             dest = renamed
 
         if fmt == "pkg":
+            verify_pkg_signature(dest)
             PENDING_PKGS.append((name, dest))
-            print(f"  ⏳ Queued .pkg for single admin prompt")
+            print(f"  ✓ Verified .pkg signature · queued for single admin prompt")
             continue
 
         if fmt == "dmg":
@@ -458,21 +477,24 @@ for token in TOKENS:
 
         app_path = find_bundle(root, "app")
         if app_path:
+            subprocess.run(["/usr/bin/codesign", "--verify", app_path], check=True, stderr=subprocess.DEVNULL)
             apps_dir = "/Applications" if os.access("/Applications", os.W_OK) else os.path.expanduser("~/Applications")
             os.makedirs(apps_dir, exist_ok=True)
             target = os.path.join(apps_dir, os.path.basename(app_path))
             if os.path.exists(target):
                 shutil.rmtree(target)
             subprocess.run(["/usr/bin/ditto", app_path, target], check=True)
-            subprocess.run(["/usr/bin/xattr", "-dr", "com.apple.quarantine", target], stderr=subprocess.DEVNULL)
-            print(f"  ✅ Installed {os.path.basename(app_path)} to {apps_dir}")
+            if has_developer_team_id(target):
+                subprocess.run(["/usr/bin/xattr", "-dr", "com.apple.quarantine", target], stderr=subprocess.DEVNULL)
+            print(f"  ✅ Verified & installed {os.path.basename(app_path)} to {apps_dir}")
         else:
             pkg_path = find_bundle(root, "pkg")
             if pkg_path:
                 copied = os.path.join(stage, os.path.basename(pkg_path))
                 shutil.copy2(pkg_path, copied)
+                verify_pkg_signature(copied)
                 PENDING_PKGS.append((name, copied))
-                print(f"  ⏳ Queued embedded .pkg for single admin prompt")
+                print(f"  ✓ Verified embedded .pkg signature · queued for single admin prompt")
             else:
                 print(f"  ⚠️  Could not find .app or .pkg for {name}")
     except Exception as exc:
@@ -482,10 +504,10 @@ for token in TOKENS:
             subprocess.run(["/usr/bin/hdiutil", "detach", mount_point, "-force"], stderr=subprocess.DEVNULL)
 
 if PENDING_PKGS:
-    print(f"\\n🔐 Installing {len(PENDING_PKGS)} .pkg bundle(s) with ONE administrator prompt...")
-    cmds = " && ".join(f"/usr/sbin/installer -pkg '{p}' -target /" for _, p in PENDING_PKGS)
+    print(f"\\n🔐 Installing {len(PENDING_PKGS)} signed .pkg bundle(s) with ONE administrator prompt...")
+    cmds = " && ".join(f"/usr/sbin/installer -pkg {shlex.quote(p)} -target /" for _, p in PENDING_PKGS)
     escaped = cmds.replace("\\\\", "\\\\\\\\").replace('"', '\\\\"')
-    script = f'do shell script "{escaped}" with administrator privileges with prompt "NiniteMac needs administrator permission once to install {len(PENDING_PKGS)} package(s)."'
+    script = f'do shell script "{escaped}" with administrator privileges with prompt "NiniteMac needs administrator permission once to install {len(PENDING_PKGS)} signed package(s)."'
     subprocess.run(["/usr/bin/osascript", "-e", script], check=True)
     for name, _ in PENDING_PKGS:
         print(f"  ✅ Installed package: {name}")

@@ -3,17 +3,21 @@ import CryptoKit
 import Foundation
 
 public enum InstallerEngineError: Error, LocalizedError {
+    case insecureDownloadURL(String)
     case checksumMismatch(expected: String, actual: String)
     case mountFailed(String)
     case extractionFailed(String)
     case appBundleNotFound(String)
     case codeSignatureInvalid(String)
+    case packageSignatureInvalid(String)
     case copyFailed(String)
     case adminBatchFailed(String)
     case cancelled
 
     public var errorDescription: String? {
         switch self {
+        case .insecureDownloadURL(let url):
+            return "Blocked non-HTTPS download or redirect: \(url)"
         case .checksumMismatch(let expected, let actual):
             return "SHA-256 mismatch (expected \(expected.prefix(12))..., got \(actual.prefix(12))...)"
         case .mountFailed(let detail):
@@ -24,6 +28,8 @@ public enum InstallerEngineError: Error, LocalizedError {
             return "Could not locate \(name) inside downloaded installer."
         case .codeSignatureInvalid(let detail):
             return "Code signature verification failed: \(detail)"
+        case .packageSignatureInvalid(let detail):
+            return "Installer .pkg signature verification failed: \(detail)"
         case .copyFailed(let detail):
             return "Failed installing to /Applications: \(detail)"
         case .adminBatchFailed(let detail):
@@ -308,8 +314,11 @@ public actor SilentInstallerEngine {
             downloadedFile = try Self.ensureMatchingExtension(for: downloadedFile, format: detectedFormat)
 
             if detectedFormat == .pkg {
+                emit(.verifying, "Verifying Apple Developer Installer signature on \(downloadedFile.lastPathComponent)...")
+                let pkgCertSummary = try Self.verifyPackageSignature(at: downloadedFile)
+                emit(.verifying, "Verified .pkg signature: \(pkgCertSummary)")
                 shouldCleanupStaging = false
-                emit(.queuedForAdminBatch, "Staged \(downloadedFile.lastPathComponent) for single-prompt admin batch.")
+                emit(.queuedForAdminBatch, "Staged signed \(downloadedFile.lastPathComponent) for single-prompt admin batch.")
                 return PendingAdminPackage(
                     appId: app.id,
                     app: app,
@@ -396,8 +405,11 @@ public actor SilentInstallerEngine {
                     try? Self.detachDMG(at: mount)
                     mountedVolume = nil
                 }
+                emit(.verifying, "Verifying Apple Developer Installer signature on \(copiedPkg.lastPathComponent)...")
+                let pkgCertSummary = try Self.verifyPackageSignature(at: copiedPkg)
+                emit(.verifying, "Verified .pkg signature: \(pkgCertSummary)")
                 shouldCleanupStaging = false
-                emit(.queuedForAdminBatch, "Extracted \(copiedPkg.lastPathComponent); queued for single admin prompt.")
+                emit(.queuedForAdminBatch, "Extracted signed \(copiedPkg.lastPathComponent); queued for single admin prompt.")
                 return PendingAdminPackage(
                     appId: app.id,
                     app: app,
@@ -620,6 +632,10 @@ public actor SilentInstallerEngine {
         appId: String,
         onUpdate: @escaping PhaseUpdateHandler
     ) async throws -> URL {
+        guard url.scheme?.lowercased() == "https" else {
+            throw InstallerEngineError.insecureDownloadURL(url.absoluteString)
+        }
+
         let delegate = DownloadProgressDelegate { received, total in
             let progress = total > 0 ? min(1.0, max(0.0, Double(received) / Double(total))) : 0.0
             onUpdate(appId, .downloading(progress: progress, bytesReceived: received, totalBytes: total), nil)
@@ -630,6 +646,11 @@ public actor SilentInstallerEngine {
 
         onUpdate(appId, .downloading(progress: 0, bytesReceived: 0, totalBytes: 0), "Downloading from \(url.absoluteString)...")
         let (tempURL, response) = try await session.download(from: url, delegate: delegate)
+
+        if let finalURL = response.url, finalURL.scheme?.lowercased() != "https" {
+            try? FileManager.default.removeItem(at: tempURL)
+            throw InstallerEngineError.insecureDownloadURL(finalURL.absoluteString)
+        }
 
         if let http = response as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
             throw InstallerEngineError.extractionFailed("Download failed with HTTP \(http.statusCode)")
@@ -794,6 +815,33 @@ public actor SilentInstallerEngine {
         )
     }
 
+    /// Verifies that a `.pkg` installer carries a valid trusted Apple Developer Installer signature
+    /// before ever passing it to root `/usr/sbin/installer`.
+    @discardableResult
+    public static func verifyPackageSignature(at pkgURL: URL) throws -> String {
+        do {
+            let output = try runProcess(
+                executable: "/usr/sbin/pkgutil",
+                arguments: ["--check-signature", pkgURL.path]
+            )
+            let text = String(decoding: output, as: UTF8.self)
+            guard text.contains("Status: signed by a developer certificate issued by Apple")
+                || text.contains("Status: signed by a certificate trusted by macOS")
+                || text.contains("Status: signed Apple Software") else {
+                throw InstallerEngineError.packageSignatureInvalid("Package is not signed by a trusted Apple Developer certificate.")
+            }
+            let statusLine = text
+                .split(separator: "\n")
+                .first(where: { $0.trimmingCharacters(in: .whitespaces).hasPrefix("Status:") })
+                .map { String($0).trimmingCharacters(in: .whitespaces) } ?? "Signed Apple Developer package"
+            return statusLine
+        } catch let err as InstallerEngineError {
+            throw err
+        } catch {
+            throw InstallerEngineError.packageSignatureInvalid(error.localizedDescription)
+        }
+    }
+
     public static func verifyCodeSignature(at appURL: URL) throws {
         do {
             _ = try runProcess(
@@ -836,10 +884,14 @@ public actor SilentInstallerEngine {
                 arguments: [sourceApp.path, targetApp.path]
             )
 
-            _ = try? runProcess(
-                executable: "/usr/bin/xattr",
-                arguments: ["-dr", "com.apple.quarantine", targetApp.path]
-            )
+            // Only clear macOS quarantine xattr when the bundle carries a verified Apple Developer TeamIdentifier;
+            // leave Gatekeeper intact for ad-hoc or unsigned community binaries.
+            if extractTeamIdentifier(at: targetApp) != nil {
+                _ = try? runProcess(
+                    executable: "/usr/bin/xattr",
+                    arguments: ["-dr", "com.apple.quarantine", targetApp.path]
+                )
+            }
 
             if didBackup {
                 try? fm.removeItem(at: backupApp)

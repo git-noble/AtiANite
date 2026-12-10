@@ -323,4 +323,59 @@ struct NiniteMacCoreTests {
         let reversibleCount = tweaks.filter(\.isReversibleDefault).count
         #expect(reversibleCount == 6)
     }
+
+    @Test("Security: CaskResolver rejects non-HTTPS download URLs")
+    func rejectsInsecureDownloadURLs() {
+        let httpJSON = """
+        {
+          "token": "insecure-app",
+          "name": ["InsecureApp"],
+          "url": "http://example.com/InsecureApp.dmg",
+          "version": "1.0.0",
+          "sha256": "no_check"
+        }
+        """.data(using: .utf8)!
+
+        #expect(throws: CaskResolverError.self) {
+            _ = try CaskResolver.parseCaskJSON(data: httpJSON, preferredArch: "arm64")
+        }
+
+        let fileJSON = """
+        {
+          "token": "local-file",
+          "name": ["LocalFile"],
+          "url": "file:///etc/passwd",
+          "version": "1.0.0",
+          "sha256": "no_check"
+        }
+        """.data(using: .utf8)!
+
+        #expect(throws: CaskResolverError.self) {
+            _ = try CaskResolver.parseCaskJSON(data: fileJSON, preferredArch: "arm64")
+        }
+    }
+
+    @Test("Security: ProfileManager strips injection tokens from deep links")
+    func stripsUnsafeTokensFromDeepLinks() throws {
+        let maliciousURL = try #require(
+            URL(string: "ninitemac://install?apps=raycast,bad;rm%20-rf%20/,$(whoami),../evil,firefox&autostart=1")
+        )
+        let parsed = try ProfileManager.parseDeepLink(maliciousURL)
+        #expect(parsed.appIds == ["raycast", "firefox"])
+        #expect(parsed.autostart == true)
+    }
+
+    @Test("Security: verifyPackageSignature rejects unsigned dummy .pkg files")
+    func rejectsUnsignedPkg() throws {
+        let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("NiniteMacUnsignedPkg-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: tmp, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: tmp) }
+
+        let fakePkg = tmp.appendingPathComponent("unsigned.pkg")
+        try Data("not a signed apple pkg".utf8).write(to: fakePkg)
+
+        #expect(throws: InstallerEngineError.self) {
+            _ = try SilentInstallerEngine.verifyPackageSignature(at: fakePkg)
+        }
+    }
 }

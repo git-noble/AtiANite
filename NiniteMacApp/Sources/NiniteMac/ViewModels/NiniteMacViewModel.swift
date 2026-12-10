@@ -68,6 +68,9 @@ public final class NiniteMacViewModel {
     public var logViewerSnapshots: [AppLogSnapshot] = []
     public var selectedLogSnapshotId: UUID?
 
+    // Security confirmation guard for external ninitemac:// deep links
+    public var pendingExternalInstallRequest: DeepLinkRequest?
+
     // Install destination (auto-detects admin /Applications writability with ~/Applications fallback)
     public let canWriteSystemApplications: Bool
     public var installDestination: InstallDestination
@@ -633,18 +636,40 @@ public final class NiniteMacViewModel {
 
         do {
             let request = try ProfileManager.parseDeepLink(url)
-            let profile = NiniteProfile(
-                name: request.profileName ?? "Web Picker Selection",
-                description: "Opened via ninitemac:// deep link",
-                appIds: request.appIds
-            )
-            applyProfile(profile)
             if request.autostart {
-                startInstallBatch()
+                // Security: Never auto-execute installs directly from an external URL without user confirmation.
+                pendingExternalInstallRequest = request
+                statusBanner = "Review and confirm the external ninitemac:// install request before proceeding."
+            } else {
+                let profile = NiniteProfile(
+                    name: request.profileName ?? "Web Picker Selection",
+                    description: "Opened via ninitemac:// deep link",
+                    appIds: request.appIds
+                )
+                applyProfile(profile)
             }
         } catch {
             statusBanner = error.localizedDescription
         }
+    }
+
+    public func confirmPendingExternalInstall(startImmediately: Bool) {
+        guard let request = pendingExternalInstallRequest else { return }
+        pendingExternalInstallRequest = nil
+        let profile = NiniteProfile(
+            name: request.profileName ?? "Confirmed External Link",
+            description: "Approved by user from ninitemac:// link",
+            appIds: request.appIds
+        )
+        applyProfile(profile)
+        if startImmediately {
+            startInstallBatch(mode: .smartSync)
+        }
+    }
+
+    public func dismissPendingExternalInstall() {
+        pendingExternalInstallRequest = nil
+        statusBanner = "Cancelled external ninitemac:// install request."
     }
 
     public func saveCurrentSelectionAsProfile(name: String, description: String) {

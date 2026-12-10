@@ -53,7 +53,7 @@ public struct ProfileManager: Sendable {
         let rawIds = appsParam
             .split(separator: ",")
             .map { $0.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }
-            .filter { !$0.isEmpty }
+            .filter { isSafeToken($0) }
 
         guard !rawIds.isEmpty else {
             throw ProfileManagerError.emptySelection
@@ -92,6 +92,15 @@ public struct ProfileManager: Sendable {
         return components.url
     }
 
+    public static func isSafeToken(_ token: String) -> Bool {
+        guard !token.isEmpty, token.count <= 96 else { return false }
+        return token.allSatisfy { ch in
+            (ch >= "a" && ch <= "z")
+            || (ch >= "0" && ch <= "9")
+            || ch == "-" || ch == "_" || ch == "@" || ch == "." || ch == "+"
+        }
+    }
+
     // MARK: - Profile File Import / Export
 
     public static func exportProfile(_ profile: NiniteProfile) throws -> Data {
@@ -105,7 +114,10 @@ public struct ProfileManager: Sendable {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
         do {
-            let profile = try decoder.decode(NiniteProfile.self, from: data)
+            var profile = try decoder.decode(NiniteProfile.self, from: data)
+            profile.appIds = profile.appIds
+                .map { $0.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }
+                .filter { isSafeToken($0) }
             guard !profile.appIds.isEmpty else {
                 throw ProfileManagerError.emptySelection
             }

@@ -9,18 +9,21 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# Strict least-privilege default: PRs and test jobs never receive write tokens.
 permissions:
-  contents: write
-  pages: write
-  id-token: write
+  contents: read
 
 jobs:
   test-and-build:
     name: Test & Build (Apple Silicon macOS)
     runs-on: macos-15
+    permissions:
+      contents: read
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Verify Swift & Node toolchains
         run: |
@@ -29,11 +32,11 @@ jobs:
           swift --version
           node --version
 
-      - name: Run Swift unit tests (NiniteMacCoreTests)
+      - name: Run Swift unit & security tests (NiniteMacCoreTests)
         working-directory: NiniteMacApp
         run: swift test
 
-      - name: Verify Web Picker JavaScript syntax & catalog integrity
+      - name: Verify Web Picker syntax & live catalog integrity
         run: |
           node --check web/app.js
           python3 scripts/verify-catalog.py --online
@@ -53,12 +56,12 @@ jobs:
         env:
           TAG_NAME: ${{ github.ref_name }}
         run: |
-          mkdir -p dist/release-staging
+          mkdir -p dist/release-staging dist/release-assets
           cp -R dist/NiniteMac.app dist/release-staging/
           ln -s /Applications dist/release-staging/Applications
 
-          DMG_PATH="dist/NiniteMac-${TAG_NAME}-arm64.dmg"
-          ZIP_PATH="dist/NiniteMac-${TAG_NAME}-arm64.zip"
+          DMG_PATH="dist/release-assets/NiniteMac-${TAG_NAME}-arm64.dmg"
+          ZIP_PATH="dist/release-assets/NiniteMac-${TAG_NAME}-arm64.zip"
 
           hdiutil create \
             -volname "NiniteMac ${TAG_NAME}" \
@@ -68,11 +71,19 @@ jobs:
 
           ditto -c -k --sequesterRsrc --keepParent dist/NiniteMac.app "$ZIP_PATH"
 
-          cd dist
+          cd dist/release-assets
           shasum -a 256 "NiniteMac-${TAG_NAME}-arm64.dmg" "NiniteMac-${TAG_NAME}-arm64.zip" > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
-      - name: Upload build artifact (for PR / main branch inspection)
+      - name: Upload release assets for provenance & publishing
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-assets
+          path: dist/release-assets/
+          retention-days: 1
+
+      - name: Upload build artifact (for PR / main inspection)
         if: "!startsWith(github.ref, 'refs/tags/v')"
         uses: actions/upload-artifact@v4
         with:
@@ -80,27 +91,54 @@ jobs:
           path: dist/NiniteMac.app
           retention-days: 14
 
+  publish-release:
+    name: Attest (SLSA) & Publish GitHub Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: test-and-build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - name: Download packaged release assets
+        uses: actions/download-artifact@v4
+        with:
+          name: release-assets
+          path: release-assets
+
+      - name: Generate SLSA Build Provenance Attestations
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            release-assets/*.dmg
+            release-assets/*.zip
+
       - name: Publish GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
           generate_release_notes: true
           files: |
-            dist/NiniteMac-*-arm64.dmg
-            dist/NiniteMac-*-arm64.zip
-            dist/SHA256SUMS.txt
+            release-assets/*.dmg
+            release-assets/*.zip
+            release-assets/SHA256SUMS.txt
 
   deploy-web-picker:
     name: Deploy Web Picker to GitHub Pages
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     needs: test-and-build
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Upload Web Picker static site
         uses: actions/upload-pages-artifact@v3

@@ -155,6 +155,20 @@ struct ContentView: View {
                 InstallLogViewerSheet(app: app, viewModel: viewModel)
             }
         }
+        .sheet(isPresented: Binding(
+            get: { viewModel.pendingExternalInstallRequest != nil },
+            set: { if !$0 { viewModel.dismissPendingExternalInstall() } }
+        )) {
+            if let request = viewModel.pendingExternalInstallRequest {
+                ExternalInstallConfirmationSheet(
+                    request: request,
+                    curatedIds: Set(viewModel.manifest.apps.map(\.id)),
+                    onCancel: { viewModel.dismissPendingExternalInstall() },
+                    onSelectOnly: { viewModel.confirmPendingExternalInstall(startImmediately: false) },
+                    onConfirmInstall: { viewModel.confirmPendingExternalInstall(startImmediately: true) }
+                )
+            }
+        }
     }
 
     @ViewBuilder
@@ -260,5 +274,85 @@ struct CleanUninstallSheet: View {
         }
         .padding(20)
         .frame(width: 500)
+    }
+}
+
+struct ExternalInstallConfirmationSheet: View {
+    let request: DeepLinkRequest
+    let curatedIds: Set<String>
+    let onCancel: () -> Void
+    let onSelectOnly: () -> Void
+    let onConfirmInstall: () -> Void
+
+    var body: some View {
+        let uncuratedCount = request.appIds.filter { !curatedIds.contains($0) }.count
+
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: 10) {
+                Image(systemName: "shield.lefthalf.filled.badge.checkmark")
+                    .font(.largeTitle)
+                    .foregroundStyle(.orange)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Confirm External Install Request")
+                        .font(.title3.bold())
+                    Text("An external ninitemac:// link asked to install \(request.appIds.count) app\(request.appIds.count == 1 ? "" : "s"). Review carefully before continuing.")
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                }
+            }
+
+            if uncuratedCount > 0 {
+                HStack(spacing: 8) {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .foregroundStyle(.orange)
+                    Text("Includes \(uncuratedCount) non-curated community cask token\(uncuratedCount == 1 ? "" : "s"). Only approve links you trust.")
+                        .font(.caption)
+                }
+                .padding(8)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(.orange.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
+            }
+
+            ScrollView {
+                VStack(alignment: .leading, spacing: 6) {
+                    ForEach(request.appIds, id: \.self) { appId in
+                        HStack {
+                            Text(appId)
+                                .font(.callout.monospaced())
+                            Spacer()
+                            if curatedIds.contains(appId) {
+                                Text("Curated")
+                                    .font(.caption2.bold())
+                                    .padding(.horizontal, 6)
+                                    .padding(.vertical, 2)
+                                    .background(.green.opacity(0.15), in: Capsule())
+                                    .foregroundStyle(.green)
+                            } else {
+                                Text("COMMUNITY CASK")
+                                    .font(.caption2.bold())
+                                    .padding(.horizontal, 6)
+                                    .padding(.vertical, 2)
+                                    .background(.orange.opacity(0.18), in: Capsule())
+                                    .foregroundStyle(.orange)
+                            }
+                        }
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .frame(maxHeight: 180)
+            .padding(10)
+            .background(.quaternary.opacity(0.45), in: RoundedRectangle(cornerRadius: 8))
+
+            HStack {
+                Button("Cancel", role: .cancel, action: onCancel)
+                Spacer()
+                Button("Select in Picker Only", action: onSelectOnly)
+                Button("Confirm & Install", action: onConfirmInstall)
+                    .buttonStyle(.borderedProminent)
+            }
+        }
+        .padding(20)
+        .frame(width: 520)
     }
 }

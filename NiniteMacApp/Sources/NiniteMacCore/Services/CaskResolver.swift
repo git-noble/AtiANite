@@ -4,6 +4,7 @@ public enum CaskResolverError: Error, LocalizedError {
     case invalidToken(String)
     case networkFailure(String)
     case missingDownloadURL(String)
+    case insecureDownloadURL(String)
     case decodingFailure(String)
 
     public var errorDescription: String? {
@@ -14,6 +15,8 @@ public enum CaskResolverError: Error, LocalizedError {
             return "Failed to fetch live app metadata: \(message)"
         case .missingDownloadURL(let token):
             return "No direct macOS download URL found for \(token)."
+        case .insecureDownloadURL(let url):
+            return "Blocked non-HTTPS download URL for security: \(url)"
         case .decodingFailure(let detail):
             return "Could not parse cask metadata: \(detail)"
         }
@@ -156,6 +159,9 @@ public actor CaskResolver {
 
         guard let finalURLString = urlString, let downloadURL = URL(string: finalURLString) else {
             throw CaskResolverError.missingDownloadURL(token)
+        }
+        guard downloadURL.scheme?.lowercased() == "https" else {
+            throw CaskResolverError.insecureDownloadURL(finalURLString)
         }
 
         let normalizedSha: String? = {
