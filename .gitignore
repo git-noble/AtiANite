@@ -1,0 +1,34 @@
+# macOS Finder & System Metadata
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Swift Package Manager & Build Artifacts
+.build/
+.swiftpm/
+Packages/
+Package.resolved
+
+# Xcode & IDE User State
+*.xcodeproj/xcuserdata/
+*.xcworkspace/xcuserdata/
+DerivedData/
+*.xcuserstate
+*.moved-aside
+*.hmap
+*.ipa
+*.dSYM.zip
+*.dSYM
+
+# Packaged Release Outputs (built by scripts/build-app.sh or GitHub Actions)
+dist/
+*.dmg
+*.pkg
+*.zip
+
+# Local Logs, Temporary Staging & Editor State
+*.log
+.vscode/
+.idea/
+tmp/

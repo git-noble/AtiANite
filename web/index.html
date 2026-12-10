@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NiniteMac — Install &amp; Update All Your Mac Apps at Once</title>
+  <link rel="icon" type="image/png" href="./favicon.png" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="hero">
+    <div class="container hero-inner">
+      <div class="brand-row">
+        <img class="logo-img" src="./favicon.png" alt="NiniteMac Logo" width="56" height="56" />
+        <div class="brand-copy">
+          <h1>NiniteMac</h1>
+          <p class="tagline">Install &amp; update all your Mac apps in one silent click. Zero Homebrew. Zero bloatware. Apple Silicon native.</p>
+        </div>
+        <a class="btn btn-primary hero-download-btn" href="https://github.com/git-noble/NiniteMac/releases/latest" target="_blank" rel="noopener">
+          Download NiniteMac.app
+        </a>
+      </div>
+
+      <div class="trust-pills">
+        <span class="pill pill-accent">Apple Silicon (arm64) Only Right Now</span>
+        <span class="pill">Direct Official Vendor URLs</span>
+        <span class="pill">SHA-256 + Code Signature Verified</span>
+        <span class="pill">Auto-Skips Up-to-Date Apps</span>
+        <span class="pill">Single Admin Prompt for .pkg</span>
+      </div>
+
+      <div class="toolbar">
+        <div class="search-box">
+          <input id="filterInput" type="search" placeholder="Filter curated apps (e.g., chrome, raycast, vscode)..." autocomplete="off" />
+        </div>
+        <button id="toggleCommunityBtn" class="btn btn-secondary" type="button">
+          + Search 7,000+ More Apps
+        </button>
+      </div>
+
+      <div class="presets-bar" id="presetsBar">
+        <span class="presets-label">Quick Presets:</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Optional 7,000+ Community Cask Search Drawer -->
+    <section id="communityDrawer" class="community-drawer hidden" aria-label="Search all macOS apps">
+      <div class="community-header">
+        <div>
+          <h2>Search 7,000+ macOS Apps</h2>
+          <p>Resolves official vendor downloads via Homebrew's public Cask JSON directory — no Homebrew install needed.</p>
+        </div>
+        <button id="closeCommunityBtn" class="btn btn-ghost" type="button">Close</button>
+      </div>
+      <div class="community-search-row">
+        <input id="communitySearchInput" type="search" placeholder="Type any Mac app name or cask token (e.g., steam, linear, wireshark, notion-calendar)..." />
+        <span id="communityStatus" class="community-status"></span>
+      </div>
+      <div id="communityResults" class="community-results"></div>
+    </section>
+
+    <!-- Main Ninite-Style Multi-Column Category Grid -->
+    <section id="pickerGrid" class="picker-grid" aria-label="Curated macOS apps"></section>
+
+    <p class="vendor-license-note">
+      <strong>Vendor Licenses &amp; Disclaimer:</strong> All apps are downloaded directly from their official vendor servers and remain subject to each vendor's respective license terms — please refer to each app's official website for details.
+      NiniteMac is an independent open-source project by <a href="https://github.com/git-noble" target="_blank" rel="noopener">Atilla Soylu</a> inspired by Ninite for Windows (Secure by Design Inc.) and is not affiliated with or endorsed by Ninite.
+    </p>
+  </main>
+
+  <!-- Sticky Bottom Handoff & Download Bar -->
+  <footer class="action-bar" id="actionBar">
+    <div class="container action-bar-inner">
+      <div class="selection-summary">
+        <strong id="selectedCount">0 apps selected</strong>
+        <span id="selectionHint" class="selection-hint">Pick apps above or choose a quick preset to generate your installer.</span>
+      </div>
+
+      <div class="action-buttons">
+        <button id="clearBtn" class="btn btn-ghost" type="button" disabled>Clear</button>
+        <button id="downloadProfileBtn" class="btn btn-secondary" type="button" disabled title="Save portable .ninitemac profile file">
+          Download .ninitemac
+        </button>
+        <button id="openAppBtn" class="btn btn-secondary" type="button" disabled title="Open directly in NiniteMac.app via ninitemac:// deep link">
+          Open in NiniteMac.app
+        </button>
+        <button id="downloadBootstrapBtn" class="btn btn-primary" type="button" disabled title="Download single-click unattended installer for a fresh Mac">
+          Get Fresh-Mac Installer
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Modal for Fresh-Mac Bootstrap & Deep Link Preview -->
+  <div id="handoffModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modalTitle">Your NiniteMac Installer Is Ready</h3>
+        <button id="closeModalBtn" class="btn btn-ghost" type="button">✕</button>
+      </div>
+      <p id="modalSubtitle" class="modal-subtitle"></p>
+
+      <div class="modal-options">
+        <div class="handoff-box">
+          <h4>Option 1: Single-Click Bootstrap (Brand-New Mac)</h4>
+          <p>Downloaded <code>Install-NiniteMac-Bundle.command</code>. It automatically launches <strong>NiniteMac.app</strong> if installed, or silently installs your apps directly from official vendor servers with zero prerequisites.</p>
+          <div class="code-row">
+            <code id="terminalSnippet"></code>
+            <button id="copySnippetBtn" class="btn btn-secondary btn-sm" type="button">Copy</button>
+          </div>
+        </div>
+
+        <div class="handoff-box">
+          <h4>Option 2: Returning User Deep Link</h4>
+          <p>Already have <strong>NiniteMac.app</strong> installed? Open or bookmark this link to install &amp; update this exact bundle anytime. Don't have the desktop app yet? <a href="https://github.com/git-noble/NiniteMac/releases/latest" target="_blank" rel="noopener">Download NiniteMac.app (Apple Silicon)</a>.</p>
+          <div class="code-row">
+            <code id="deepLinkPreview"></code>
+            <button id="copyDeepLinkBtn" class="btn btn-secondary btn-sm" type="button">Copy</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button id="reDownloadBootstrapBtn" class="btn btn-primary" type="button">Download .command Again</button>
+        <button id="doneModalBtn" class="btn btn-secondary" type="button">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
