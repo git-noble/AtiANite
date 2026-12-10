@@ -89,7 +89,7 @@ Requires macOS 14+ (Apple Silicon `arm64`) with Swift 6 (Xcode or Xcode Command 
 git clone https://github.com/git-noble/NiniteMac.git
 cd NiniteMac
 
-# Run unit tests (13 Swift tests)
+# Run unit & security tests (16 Swift tests)
 cd NiniteMacApp
 swift test
 cd ..
@@ -111,7 +111,8 @@ open dist/NiniteMac.app
 - `web/` — Zero-dependency static Web Picker (deploys to GitHub Pages automatically via CI).
 - `assets/` — High-res `AppIcon.png` & multi-resolution macOS `AppIcon.icns`.
 - `scripts/` — `build-app.sh`, `serve-web.sh`, `verify-catalog.py`, and `generate-icon.swift`.
-- `.github/workflows/release.yml` — Automated CI tests, tagged `.dmg`/`.zip`/`SHA256SUMS.txt` releases, and GitHub Pages deploys.
+- `.github/workflows/release.yml` — Automated CI tests, tagged `.dmg`/`.zip`/`SHA256SUMS.txt` releases with SLSA Build Provenance, and GitHub Pages deploys.
+- `.github/workflows/codeql.yml` & `.github/dependabot.yml` — Automated CodeQL SAST (Swift & JavaScript) and weekly GitHub Actions security updates.
 
 ---
 
@@ -125,7 +126,7 @@ Please refer to each software vendor's official website for its specific license
 
 ## Security & Privacy
 
-See [SECURITY.md](./SECURITY.md) for full details on SHA-256 verification, code-signature checks, zero telemetry, and responsible vulnerability disclosure.
+See [SECURITY.md](./SECURITY.md) for full details on strict HTTPS enforcement, SHA-256 + `codesign` + `pkgutil` verification, external deep-link confirmation, CodeQL SAST, SLSA Build Provenance, zero telemetry, and responsible vulnerability disclosure.
 
 ---
 
