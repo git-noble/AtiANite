@@ -20,8 +20,17 @@ Moving to macOS, I wanted that exact same zero-friction experience—native to A
 
 ## Screenshots
 
-<!-- Add your screenshots into docs/screenshots/ (picker.png, installed.png, activity.png) before publishing your release -->
-> *Drop screenshots of the App Picker, Installed & Updates, and Activity Queue into `docs/screenshots/` to showcase the UI right here.*
+### App Picker — Curated Grid, Presets & Real macOS Icons
+![NiniteMac App Picker](./docs/screenshots/NiniteMac-1-App-Picker.png)
+
+### Installed & Updates — Version Comparison, Vendor Links & Snapshot My Mac
+![NiniteMac Installed and Updates](./docs/screenshots/NiniteMac-2-Installed-Updates.png)
+
+### Machine Profiles & Starter Presets
+![NiniteMac Machine Profiles](./docs/screenshots/NiniteMac-3-Machine-Profiles.png)
+
+### Fresh-Mac Tweaks — Reversible Finder, Dock & Runtime Power Pack
+![NiniteMac Fresh-Mac Tweaks](./docs/screenshots/NiniteMac-4-FreshMac-Tweaks.png)
 
 ---
 
