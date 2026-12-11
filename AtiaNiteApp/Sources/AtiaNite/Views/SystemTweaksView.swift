@@ -1,8 +1,8 @@
-import NiniteMacCore
+import AtiaNiteCore
 import SwiftUI
 
 struct SystemTweaksView: View {
-    @Bindable var viewModel: NiniteMacViewModel
+    @Bindable var viewModel: AtiaNiteViewModel
 
     var body: some View {
         VStack(spacing: 0) {

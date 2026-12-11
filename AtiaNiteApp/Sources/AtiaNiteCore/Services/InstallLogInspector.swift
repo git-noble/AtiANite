@@ -1,7 +1,7 @@
 import Foundation
 
-/// Persists NiniteMac install transcripts to `~/Library/Logs/NiniteMac/` and reads both
-/// NiniteMac install logs and vendor app setup/crash logs (e.g. `~/Library/Application Support/discord/*.log`,
+/// Persists AtiaNite install transcripts to `~/Library/Logs/AtiaNite/` and reads both
+/// AtiaNite install logs and vendor app setup/crash logs (e.g. `~/Library/Application Support/discord/*.log`,
 /// `~/Library/Logs/<AppName>/`, and `/var/log/install.log` tail for `.pkg` installs).
 public struct InstallLogInspector: Sendable {
     public let logsDirectory: URL
@@ -11,7 +11,7 @@ public struct InstallLogInspector: Sendable {
             self.logsDirectory = dir
         } else {
             let home = FileManager.default.homeDirectoryForCurrentUser
-            self.logsDirectory = home.appendingPathComponent("Library/Logs/NiniteMac", isDirectory: true)
+            self.logsDirectory = home.appendingPathComponent("Library/Logs/AtiaNite", isDirectory: true)
         }
     }
 
@@ -34,7 +34,7 @@ public struct InstallLogInspector: Sendable {
     }
 
     /// Collects readable log files for an app:
-    /// 1. NiniteMac's latest persisted install transcript
+    /// 1. AtiaNite's latest persisted install transcript
     /// 2. Vendor logs inside `~/Library/Logs/<AppName>` and `~/Library/Application Support/<AppName>`
     /// 3. macOS Crash Reports (`~/Library/Logs/DiagnosticReports/<AppName>*`)
     /// 4. Optional `/var/log/install.log` lines matching `.pkg` installs
@@ -53,9 +53,9 @@ public struct InstallLogInspector: Sendable {
             snapshots.append(AppLogSnapshot(title: title, path: url, modifiedAt: modDate, content: content))
         }
 
-        // 1. NiniteMac's own install transcript
+        // 1. AtiaNite's own install transcript
         let latestInstallLog = logsDirectory.appendingPathComponent("\(app.id)-latest.log")
-        appendSnapshot(title: "NiniteMac Install Log (\(app.name))", url: latestInstallLog)
+        appendSnapshot(title: "AtiaNite Install Log (\(app.name))", url: latestInstallLog)
 
         // Build candidate vendor folder names
         var folderTokens = Set<String>([

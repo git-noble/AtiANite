@@ -1,9 +1,9 @@
 import AppKit
-import NiniteMacCore
+import AtiaNiteCore
 import SwiftUI
 
 struct ActivityQueueView: View {
-    @Bindable var viewModel: NiniteMacViewModel
+    @Bindable var viewModel: AtiaNiteViewModel
 
     var body: some View {
         VStack(spacing: 0) {

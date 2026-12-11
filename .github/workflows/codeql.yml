@@ -54,7 +54,7 @@ jobs:
           queries: security-extended
 
       - name: Build Swift package for CodeQL analysis
-        working-directory: NiniteMacApp
+        working-directory: AtiaNiteApp
         run: swift build
 
       - name: Perform CodeQL Analysis

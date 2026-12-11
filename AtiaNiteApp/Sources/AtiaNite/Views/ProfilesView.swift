@@ -1,8 +1,8 @@
-import NiniteMacCore
+import AtiaNiteCore
 import SwiftUI
 
 struct ProfilesView: View {
-    @Bindable var viewModel: NiniteMacViewModel
+    @Bindable var viewModel: AtiaNiteViewModel
 
     var body: some View {
         ScrollView {
@@ -11,7 +11,7 @@ struct ProfilesView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Machine Profiles & Presets")
                             .font(.title2.bold())
-                        Text("Save reusable .ninitemac setups or share ninitemac:// deep links to configure a new Mac in one click.")
+                        Text("Save reusable .atianite setups or share atianite:// deep links to configure a new Mac in one click.")
                             .font(.callout)
                             .foregroundStyle(.secondary)
                     }
@@ -26,7 +26,7 @@ struct ProfilesView: View {
                     Button {
                         viewModel.importProfilePanel()
                     } label: {
-                        Label("Import .ninitemac", systemImage: "square.and.arrow.down")
+                        Label("Import .atianite", systemImage: "square.and.arrow.down")
                     }
                 }
 

@@ -1,9 +1,9 @@
 import AppKit
-import NiniteMacCore
+import AtiaNiteCore
 import SwiftUI
 
 struct InstalledAppsView: View {
-    @Bindable var viewModel: NiniteMacViewModel
+    @Bindable var viewModel: AtiaNiteViewModel
 
     var body: some View {
         VStack(spacing: 0) {
@@ -25,7 +25,7 @@ struct InstalledAppsView: View {
                     Button {
                         viewModel.exportMacSnapshotPanel()
                     } label: {
-                        Label("Export .ninitemac Snapshot...", systemImage: "square.and.arrow.up")
+                        Label("Export .atianite Snapshot...", systemImage: "square.and.arrow.up")
                     }
                     Button {
                         viewModel.copyMacSnapshotDeepLink()

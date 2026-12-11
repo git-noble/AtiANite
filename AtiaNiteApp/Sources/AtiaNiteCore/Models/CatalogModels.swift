@@ -91,7 +91,7 @@ public struct CatalogApp: Codable, Identifiable, Hashable, Sendable {
 
 // MARK: - Profile & Deep Link Models
 
-public struct NiniteProfile: Codable, Identifiable, Hashable, Sendable {
+public struct AtiaNiteProfile: Codable, Identifiable, Hashable, Sendable {
     public let id: String
     public var name: String
     public var description: String

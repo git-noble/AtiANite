@@ -1,9 +1,9 @@
 import Foundation
 import Testing
-@testable import NiniteMacCore
+@testable import AtiaNiteCore
 
-@Suite("NiniteMacCore Engine Tests")
-struct NiniteMacCoreTests {
+@Suite("AtiaNiteCore Engine Tests")
+struct AtiaNiteCoreTests {
 
     @Test("Bundled catalog has valid categories, apps, and presets")
     func bundledCatalogIntegrity() throws {
@@ -92,7 +92,7 @@ struct NiniteMacCoreTests {
         #expect(meta.expectedPkgName == "zoomusInstallerFull.pkg")
     }
 
-    @Test("Deep link and .ninitemac profile round-trip")
+    @Test("Deep link and .atianite profile round-trip")
     func deepLinkAndProfileRoundTrip() throws {
         let built = try #require(
             ProfileManager.buildDeepLink(appIds: ["google-chrome", "raycast", "vscode"], autostart: true, profileName: "Dev")
@@ -102,7 +102,7 @@ struct NiniteMacCoreTests {
         #expect(parsed.autostart == true)
         #expect(parsed.profileName == "Dev")
 
-        let profile = NiniteProfile(name: "Test Mac", description: "Unit test", appIds: ["firefox", "iina"])
+        let profile = AtiaNiteProfile(name: "Test Mac", description: "Unit test", appIds: ["firefox", "iina"])
         let data = try ProfileManager.exportProfile(profile)
         let decoded = try ProfileManager.importProfile(from: data)
         #expect(decoded.name == "Test Mac")
@@ -111,7 +111,7 @@ struct NiniteMacCoreTests {
 
     @Test("SHA-256, atomic install, upgrade, and scanner detection")
     func sha256AndAtomicInstallAndScanner() throws {
-        let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("NiniteMacTests-\(UUID().uuidString)")
+        let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("AtiaNiteTests-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: tmp, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: tmp) }
 
@@ -181,7 +181,7 @@ struct NiniteMacCoreTests {
 
     @Test("Post-install verification distinguishes standalone apps from stub launchers")
     func postInstallStubDetection() throws {
-        let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("NiniteMacStubTests-\(UUID().uuidString)")
+        let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("AtiaNiteStubTests-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: tmp, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: tmp) }
 
@@ -229,7 +229,7 @@ struct NiniteMacCoreTests {
 
     @Test("InstallLogInspector persists and reads back install logs")
     func installLogPersistenceAndCollection() throws {
-        let tmpLogs = FileManager.default.temporaryDirectory.appendingPathComponent("NiniteMacLogTests-\(UUID().uuidString)")
+        let tmpLogs = FileManager.default.temporaryDirectory.appendingPathComponent("AtiaNiteLogTests-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: tmpLogs) }
 
         let inspector = InstallLogInspector(logsDirectory: tmpLogs)
@@ -248,7 +248,7 @@ struct NiniteMacCoreTests {
             appName: "Discord.app"
         )
         let snapshots = inspector.collectLogs(for: app)
-        let niniteLog = try #require(snapshots.first(where: { $0.title.contains("NiniteMac Install Log") }))
+        let niniteLog = try #require(snapshots.first(where: { $0.title.contains("AtiaNite Install Log") }))
         #expect(niniteLog.content.contains("Verified bundle"))
     }
 
@@ -257,7 +257,7 @@ struct NiniteMacCoreTests {
         let releaseJSON = """
         {
           "tag_name": "v1.2.0",
-          "html_url": "https://github.com/git-noble/NiniteMac/releases/tag/v1.2.0",
+          "html_url": "https://github.com/git-noble/AtiaNite/releases/tag/v1.2.0",
           "body": "Added new features"
         }
         """.data(using: .utf8)!
@@ -265,7 +265,7 @@ struct NiniteMacCoreTests {
         let newer = try AppUpdateChecker.parseReleaseJSON(data: releaseJSON, currentVersion: "1.0.0")
         #expect(newer.isUpdateAvailable)
         #expect(newer.latestVersion == "1.2.0")
-        #expect(newer.releaseURL.absoluteString == "https://github.com/git-noble/NiniteMac/releases/tag/v1.2.0")
+        #expect(newer.releaseURL.absoluteString == "https://github.com/git-noble/AtiaNite/releases/tag/v1.2.0")
 
         let upToDate = try AppUpdateChecker.parseReleaseJSON(data: releaseJSON, currentVersion: "1.2.0")
         #expect(!upToDate.isUpdateAvailable)
@@ -280,7 +280,7 @@ struct NiniteMacCoreTests {
 
     @Test("SilentInstallerEngine detects extensionless ZIP, PKG, DMG, and tar.gz via magic bytes")
     func magicByteInstallerDetection() throws {
-        let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("NiniteMacMagic-\(UUID().uuidString)")
+        let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("AtiaNiteMagic-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: tmp, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: tmp) }
 
@@ -358,7 +358,7 @@ struct NiniteMacCoreTests {
     @Test("Security: ProfileManager strips injection tokens from deep links")
     func stripsUnsafeTokensFromDeepLinks() throws {
         let maliciousURL = try #require(
-            URL(string: "ninitemac://install?apps=raycast,bad;rm%20-rf%20/,$(whoami),../evil,firefox&autostart=1")
+            URL(string: "atianite://install?apps=raycast,bad;rm%20-rf%20/,$(whoami),../evil,firefox&autostart=1")
         )
         let parsed = try ProfileManager.parseDeepLink(maliciousURL)
         #expect(parsed.appIds == ["raycast", "firefox"])
@@ -367,7 +367,7 @@ struct NiniteMacCoreTests {
 
     @Test("Security: verifyPackageSignature rejects unsigned dummy .pkg files")
     func rejectsUnsignedPkg() throws {
-        let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("NiniteMacUnsignedPkg-\(UUID().uuidString)")
+        let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("AtiaNiteUnsignedPkg-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: tmp, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: tmp) }
 

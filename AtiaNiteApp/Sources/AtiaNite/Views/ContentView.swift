@@ -1,8 +1,8 @@
-import NiniteMacCore
+import AtiaNiteCore
 import SwiftUI
 
 struct ContentView: View {
-    @Bindable var viewModel: NiniteMacViewModel
+    @Bindable var viewModel: AtiaNiteViewModel
 
     var body: some View {
         NavigationSplitView {
@@ -45,13 +45,13 @@ struct ContentView: View {
                         Circle()
                             .fill(.green)
                             .frame(width: 8, height: 8)
-                        Text("Zero-Homebrew Engine")
-                            .font(.caption.weight(.medium))
+                        Text("AtiaNite · by AtiA")
+                            .font(.caption.weight(.semibold))
                     }
                     Text("Apple Silicon (arm64) Only · v\(AppUpdateChecker.currentAppVersion)")
                         .font(.caption2)
                         .foregroundStyle(.secondary)
-                    Text("\(viewModel.manifest.apps.count) curated apps · Local catalog")
+                    Text("\(viewModel.manifest.apps.count) curated apps · Zero-Homebrew")
                         .font(.caption2)
                         .foregroundStyle(.tertiary)
                 }
@@ -109,11 +109,11 @@ struct ContentView: View {
             .toolbar {
                 ToolbarItemGroup(placement: .primaryAction) {
                     Button {
-                        Task { await viewModel.checkForNiniteMacUpdate() }
+                        Task { await viewModel.checkForAtiaNiteUpdate() }
                     } label: {
-                        Label("NiniteMac Update", systemImage: "sparkles")
+                        Label("AtiaNite Update", systemImage: "sparkles")
                     }
-                    .help("Check GitHub Releases for a newer version of NiniteMac")
+                    .help("Check GitHub Releases for a newer version of AtiaNite")
                     .disabled(viewModel.isCheckingAppUpdate)
 
                     Button {
@@ -295,7 +295,7 @@ struct ExternalInstallConfirmationSheet: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Confirm External Install Request")
                         .font(.title3.bold())
-                    Text("An external ninitemac:// link asked to install \(request.appIds.count) app\(request.appIds.count == 1 ? "" : "s"). Review carefully before continuing.")
+                    Text("An external atianite:// link asked to install \(request.appIds.count) app\(request.appIds.count == 1 ? "" : "s"). Review carefully before continuing.")
                         .font(.callout)
                         .foregroundStyle(.secondary)
                 }

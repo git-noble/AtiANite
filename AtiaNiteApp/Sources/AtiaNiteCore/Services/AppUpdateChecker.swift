@@ -30,7 +30,7 @@ public enum AppUpdateCheckError: Error, LocalizedError {
     public var errorDescription: String? {
         switch self {
         case .noReleasesPublished:
-            return "No GitHub releases have been published yet for git-noble/NiniteMac."
+            return "No GitHub releases have been published yet for git-noble/AtiaNite."
         case .networkFailure(let detail):
             return "Could not reach GitHub Releases: \(detail)"
         case .invalidResponse:
@@ -39,10 +39,10 @@ public enum AppUpdateCheckError: Error, LocalizedError {
     }
 }
 
-/// Checks GitHub Releases (`git-noble/NiniteMac`) for newer versions of NiniteMac itself.
+/// Checks GitHub Releases (`git-noble/AtiaNite`) for newer versions of AtiaNite itself.
 public struct AppUpdateChecker: Sendable {
-    public static let defaultRepo = "git-noble/NiniteMac"
-    public static let defaultReleasesPage = URL(string: "https://github.com/git-noble/NiniteMac/releases")!
+    public static let defaultRepo = "git-noble/AtiaNite"
+    public static let defaultReleasesPage = URL(string: "https://github.com/git-noble/AtiaNite/releases")!
 
     private let repo: String
     private let session: URLSession
@@ -63,7 +63,7 @@ public struct AppUpdateChecker: Sendable {
         var request = URLRequest(url: apiURL)
         request.timeoutInterval = 15
         request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
-        request.setValue("NiniteMac/\(currentVersion) (macOS)", forHTTPHeaderField: "User-Agent")
+        request.setValue("AtiaNite/\(currentVersion) (macOS)", forHTTPHeaderField: "User-Agent")
 
         let data: Data
         let response: URLResponse

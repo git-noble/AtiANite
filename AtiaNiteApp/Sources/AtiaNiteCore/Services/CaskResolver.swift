@@ -42,7 +42,7 @@ public actor CaskResolver {
         } else {
             let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first
                 ?? FileManager.default.temporaryDirectory
-            self.cacheDirectory = caches.appendingPathComponent("NiniteMac", isDirectory: true)
+            self.cacheDirectory = caches.appendingPathComponent("AtiaNite", isDirectory: true)
         }
     }
 
@@ -68,7 +68,7 @@ public actor CaskResolver {
         let endpoint = Self.apiBaseURL.appendingPathComponent("\(cleanToken).json")
         var request = URLRequest(url: endpoint)
         request.timeoutInterval = 20
-        request.setValue("NiniteMac/1.0 (macOS)", forHTTPHeaderField: "User-Agent")
+        request.setValue("AtiaNite/1.0 (macOS)", forHTTPHeaderField: "User-Agent")
 
         let data: Data
         let response: URLResponse
@@ -106,7 +106,7 @@ public actor CaskResolver {
 
         var request = URLRequest(url: Self.fullIndexURL)
         request.timeoutInterval = 30
-        request.setValue("NiniteMac/1.0 (macOS)", forHTTPHeaderField: "User-Agent")
+        request.setValue("AtiaNite/1.0 (macOS)", forHTTPHeaderField: "User-Agent")
 
         let (data, response) = try await session.data(for: request)
         if let http = response as? HTTPURLResponse, !(200...299).contains(http.statusCode) {

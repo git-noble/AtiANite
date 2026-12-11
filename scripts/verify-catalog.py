@@ -15,7 +15,7 @@ import urllib.request
 def check_cask_online(app: dict) -> tuple[str, bool, str]:
     token = app["caskToken"]
     url = f"https://formulae.brew.sh/api/cask/{token}.json"
-    req = urllib.request.Request(url, headers={"User-Agent": "NiniteMac-CatalogCheck/1.0"})
+    req = urllib.request.Request(url, headers={"User-Agent": "AtiaNite-CatalogCheck/1.0"})
     try:
         with urllib.request.urlopen(req, timeout=15) as resp:
             data = json.loads(resp.read().decode("utf-8"))
@@ -29,7 +29,7 @@ def check_cask_online(app: dict) -> tuple[str, bool, str]:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Validate NiniteMac shared/catalog.json")
+    parser = argparse.ArgumentParser(description="Validate AtiaNite shared/catalog.json")
     parser.add_argument("--online", action="store_true", help="Verify all cask tokens against formulae.brew.sh")
     args = parser.parse_args()
 

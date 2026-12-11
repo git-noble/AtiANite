@@ -1,8 +1,8 @@
-import NiniteMacCore
+import AtiaNiteCore
 import SwiftUI
 
 struct PickerGridView: View {
-    @Bindable var viewModel: NiniteMacViewModel
+    @Bindable var viewModel: AtiaNiteViewModel
 
     private let columns = [
         GridItem(.adaptive(minimum: 270, maximum: 360), spacing: 16, alignment: .top)
@@ -16,7 +16,7 @@ struct PickerGridView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Pick Your Mac Apps")
                             .font(.title2.bold())
-                        Text("Check what you want — NiniteMac installs & updates them silently directly from official vendor URLs.")
+                        Text("Check what you want — AtiaNite installs & updates them silently directly from official vendor URLs.")
                             .font(.callout)
                             .foregroundStyle(.secondary)
                     }
@@ -134,7 +134,7 @@ struct PickerGridView: View {
                     Button {
                         viewModel.exportSelectedProfilePanel()
                     } label: {
-                        Label("Export .ninitemac", systemImage: "square.and.arrow.up")
+                        Label("Export .atianite", systemImage: "square.and.arrow.up")
                     }
                     .disabled(viewModel.selectedAppIds.isEmpty)
 
@@ -207,7 +207,7 @@ struct PickerGridView: View {
 private struct CategoryCardView: View {
     let category: AppCategory
     let apps: [CatalogApp]
-    @Bindable var viewModel: NiniteMacViewModel
+    @Bindable var viewModel: AtiaNiteViewModel
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -248,7 +248,7 @@ private struct CategoryCardView: View {
 
 private struct AppCheckboxRow: View {
     let app: CatalogApp
-    @Bindable var viewModel: NiniteMacViewModel
+    @Bindable var viewModel: AtiaNiteViewModel
 
     var body: some View {
         let isSelected = viewModel.selectedAppIds.contains(app.id)
@@ -334,6 +334,8 @@ private struct AppCheckboxRow: View {
         case .installed(let v):
             Text("v\(v)")
                 .font(.caption2.monospaced())
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
                 .padding(.horizontal, 5)
                 .padding(.vertical, 2)
                 .background(.green.opacity(0.14), in: Capsule())
@@ -341,6 +343,8 @@ private struct AppCheckboxRow: View {
         case .upToDate(let v):
             Text("✓ \(v)")
                 .font(.caption2.monospaced())
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
                 .padding(.horizontal, 5)
                 .padding(.vertical, 2)
                 .background(.green.opacity(0.14), in: Capsule())
@@ -348,6 +352,8 @@ private struct AppCheckboxRow: View {
         case .updateAvailable(_, let latest):
             Text("↑ \(latest)")
                 .font(.caption2.monospaced().bold())
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
                 .padding(.horizontal, 5)
                 .padding(.vertical, 2)
                 .background(.orange.opacity(0.18), in: Capsule())

@@ -1,12 +1,12 @@
-import NiniteMacCore
+import AtiaNiteCore
 import SwiftUI
 
 @main
-struct NiniteMacApp: App {
-    private let viewModel = NiniteMacViewModel()
+struct AtiaNiteApp: App {
+    private let viewModel = AtiaNiteViewModel()
 
     var body: some Scene {
-        WindowGroup("NiniteMac") {
+        WindowGroup("AtiaNite — by AtiA") {
             ContentView(viewModel: viewModel)
                 .frame(minWidth: 980, minHeight: 660)
                 .onOpenURL { url in
@@ -16,13 +16,13 @@ struct NiniteMacApp: App {
         .windowToolbarStyle(.unified)
         .commands {
             CommandGroup(after: .appInfo) {
-                Button("Check for NiniteMac Updates...") {
-                    Task { await viewModel.checkForNiniteMacUpdate() }
+                Button("Check for AtiaNite Updates...") {
+                    Task { await viewModel.checkForAtiaNiteUpdate() }
                 }
                 .disabled(viewModel.isCheckingAppUpdate)
             }
             CommandGroup(replacing: .newItem) {
-                Button("Import .ninitemac Profile...") {
+                Button("Import .atianite Profile...") {
                     viewModel.importProfilePanel()
                 }
                 .keyboardShortcut("o", modifiers: .command)
@@ -51,13 +51,13 @@ struct NiniteMacApp: App {
 }
 
 struct MenuBarContentView: View {
-    @Bindable var viewModel: NiniteMacViewModel
+    @Bindable var viewModel: AtiaNiteViewModel
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Label("NiniteMac", systemImage: "shippingbox.fill")
+                Label("AtiaNite", systemImage: "shippingbox.fill")
                     .font(.headline)
                 Spacer()
                 Text(CaskResolver.currentArchitecture)
@@ -102,7 +102,7 @@ struct MenuBarContentView: View {
             Divider()
 
             HStack {
-                Button("Open NiniteMac") {
+                Button("Open AtiaNite") {
                     NSApp.activate(ignoringOtherApps: true)
                     if let window = NSApp.windows.first(where: { $0.canBecomeMain }) {
                         window.makeKeyAndOrderFront(nil)
@@ -110,7 +110,7 @@ struct MenuBarContentView: View {
                 }
                 Button("App Updates") {
                     NSApp.activate(ignoringOtherApps: true)
-                    Task { await viewModel.checkForNiniteMacUpdate() }
+                    Task { await viewModel.checkForAtiaNiteUpdate() }
                 }
                 Spacer()
                 Button("Quit") {
