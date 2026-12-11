@@ -1,10 +1,10 @@
 import AppKit
-import NiniteMacCore
+import AtiaNiteCore
 import SwiftUI
 
 struct InstallLogViewerSheet: View {
     let app: CatalogApp
-    @Bindable var viewModel: NiniteMacViewModel
+    @Bindable var viewModel: AtiaNiteViewModel
 
     private var activeSnapshot: AppLogSnapshot? {
         if let id = viewModel.selectedLogSnapshotId,
@@ -23,7 +23,7 @@ struct InstallLogViewerSheet: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Install & Vendor Logs — \(app.name)")
                         .font(.title3.bold())
-                    Text("Reads NiniteMac install transcripts, vendor setup logs in ~/Library, and crash reports.")
+                    Text("Reads AtiaNite install transcripts, vendor setup logs in ~/Library, and crash reports.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -43,7 +43,7 @@ struct InstallLogViewerSheet: View {
                 ContentUnavailableView(
                     "No Log Files Found Yet",
                     systemImage: "doc.questionmark",
-                    description: Text("No NiniteMac or vendor log files exist for \(app.name) yet. Run an install or launch the app once, then click Refresh.")
+                    description: Text("No AtiaNite or vendor log files exist for \(app.name) yet. Run an install or launch the app once, then click Refresh.")
                 )
                 .frame(maxWidth: .infinity, minHeight: 280)
             } else {

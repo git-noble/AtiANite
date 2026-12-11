@@ -2,28 +2,28 @@
 import PackageDescription
 
 let package = Package(
-    name: "NiniteMac",
+    name: "AtiaNite",
     platforms: [
         .macOS(.v14)
     ],
     products: [
-        .library(name: "NiniteMacCore", targets: ["NiniteMacCore"]),
-        .executable(name: "NiniteMac", targets: ["NiniteMac"])
+        .library(name: "AtiaNiteCore", targets: ["AtiaNiteCore"]),
+        .executable(name: "AtiaNite", targets: ["AtiaNite"])
     ],
     targets: [
         .target(
-            name: "NiniteMacCore",
+            name: "AtiaNiteCore",
             resources: [
                 .copy("Resources/catalog.json")
             ]
         ),
         .executableTarget(
-            name: "NiniteMac",
-            dependencies: ["NiniteMacCore"]
+            name: "AtiaNite",
+            dependencies: ["AtiaNiteCore"]
         ),
         .testTarget(
-            name: "NiniteMacCoreTests",
-            dependencies: ["NiniteMacCore"]
+            name: "AtiaNiteCoreTests",
+            dependencies: ["AtiaNiteCore"]
         )
     ]
 )

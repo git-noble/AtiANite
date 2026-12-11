@@ -1,6 +1,6 @@
 import AppKit
 import Foundation
-import NiniteMacCore
+import AtiaNiteCore
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -28,7 +28,7 @@ public enum SidebarSection: String, CaseIterable, Identifiable {
 
 @MainActor
 @Observable
-public final class NiniteMacViewModel {
+public final class AtiaNiteViewModel {
     // Catalog & selection
     public var manifest: CatalogManifest
     public var customAddedApps: [CatalogApp] = []
@@ -50,7 +50,7 @@ public final class NiniteMacViewModel {
     public var caskIndexError: String?
 
     // Profiles
-    public var savedProfiles: [NiniteProfile] = []
+    public var savedProfiles: [AtiaNiteProfile] = []
 
     // Activity & execution queue
     public var tasks: [InstallTaskItem] = []
@@ -68,14 +68,14 @@ public final class NiniteMacViewModel {
     public var logViewerSnapshots: [AppLogSnapshot] = []
     public var selectedLogSnapshotId: UUID?
 
-    // Security confirmation guard for external ninitemac:// deep links
+    // Security confirmation guard for external atianite:// deep links
     public var pendingExternalInstallRequest: DeepLinkRequest?
 
     // Install destination (auto-detects admin /Applications writability with ~/Applications fallback)
     public let canWriteSystemApplications: Bool
     public var installDestination: InstallDestination
 
-    // Self-update check (GitHub Releases: git-noble/NiniteMac)
+    // Self-update check (GitHub Releases: git-noble/AtiaNite)
     public var isCheckingAppUpdate: Bool = false
     public var availableAppRelease: AppReleaseInfo?
 
@@ -107,7 +107,7 @@ public final class NiniteMacViewModel {
             self.manifest = CatalogManifest(
                 schemaVersion: 1,
                 catalogVersion: "fallback",
-                generatedBy: "NiniteMac",
+                generatedBy: "AtiaNite",
                 categories: [],
                 presets: [],
                 apps: []
@@ -169,7 +169,7 @@ public final class NiniteMacViewModel {
         statusBanner = "Selected preset \"\(preset.name)\" (\(preset.appIds.count) apps)."
     }
 
-    public func applyProfile(_ profile: NiniteProfile) {
+    public func applyProfile(_ profile: AtiaNiteProfile) {
         for id in profile.appIds where !allKnownApps.contains(where: { $0.id == id }) {
             customAddedApps.append(
                 CatalogApp(
@@ -415,9 +415,9 @@ public final class NiniteMacViewModel {
         statusBanner = "Batch cancellation requested."
     }
 
-    // MARK: - NiniteMac App Self-Update Check (GitHub Releases)
+    // MARK: - AtiaNite App Self-Update Check (GitHub Releases)
 
-    public func checkForNiniteMacUpdate() async {
+    public func checkForAtiaNiteUpdate() async {
         guard !isCheckingAppUpdate else { return }
         isCheckingAppUpdate = true
         defer { isCheckingAppUpdate = false }
@@ -426,9 +426,9 @@ public final class NiniteMacViewModel {
             let info = try await appUpdateChecker.checkForUpdate()
             availableAppRelease = info.isUpdateAvailable ? info : nil
             if info.isUpdateAvailable {
-                statusBanner = "NiniteMac v\(info.latestVersion) is available on GitHub (current: v\(info.currentVersion))."
+                statusBanner = "AtiaNite v\(info.latestVersion) is available on GitHub (current: v\(info.currentVersion))."
             } else {
-                statusBanner = "You're running the latest NiniteMac (v\(info.currentVersion))."
+                statusBanner = "You're running the latest AtiaNite (v\(info.currentVersion))."
             }
         } catch {
             statusBanner = error.localizedDescription
@@ -454,14 +454,14 @@ public final class NiniteMacViewModel {
 
     // MARK: - Snapshot My Mac (1-Click Clone Profile)
 
-    public func buildMacSnapshotProfile() -> NiniteProfile? {
+    public func buildMacSnapshotProfile() -> AtiaNiteProfile? {
         refreshInstalledApps()
         let adoptedIds = Array(Set(installedByCatalogId.keys)).sorted()
         guard !adoptedIds.isEmpty else { return nil }
         let host = Host.current().localizedName ?? "My Mac"
-        return NiniteProfile(
+        return AtiaNiteProfile(
             name: "\(host) Snapshot",
-            description: "Captured \(adoptedIds.count) installed Mac apps via NiniteMac",
+            description: "Captured \(adoptedIds.count) installed Mac apps via AtiaNite",
             appIds: adoptedIds
         )
     }
@@ -477,8 +477,8 @@ public final class NiniteMacViewModel {
             .filter { $0.isLetter || $0.isNumber || $0 == "-" }
         let panel = NSSavePanel()
         panel.title = "Export Snapshot of This Mac"
-        panel.nameFieldStringValue = "\(safeHost.isEmpty ? "mac-snapshot" : safeHost).ninitemac"
-        panel.allowedContentTypes = [UTType(filenameExtension: "ninitemac") ?? .json]
+        panel.nameFieldStringValue = "\(safeHost.isEmpty ? "mac-snapshot" : safeHost).atianite"
+        panel.allowedContentTypes = [UTType(filenameExtension: "atianite") ?? .json]
 
         if panel.runModal() == .OK, let url = panel.url {
             do {
@@ -639,11 +639,11 @@ public final class NiniteMacViewModel {
             if request.autostart {
                 // Security: Never auto-execute installs directly from an external URL without user confirmation.
                 pendingExternalInstallRequest = request
-                statusBanner = "Review and confirm the external ninitemac:// install request before proceeding."
+                statusBanner = "Review and confirm the external atianite:// install request before proceeding."
             } else {
-                let profile = NiniteProfile(
+                let profile = AtiaNiteProfile(
                     name: request.profileName ?? "Web Picker Selection",
-                    description: "Opened via ninitemac:// deep link",
+                    description: "Opened via atianite:// deep link",
                     appIds: request.appIds
                 )
                 applyProfile(profile)
@@ -656,9 +656,9 @@ public final class NiniteMacViewModel {
     public func confirmPendingExternalInstall(startImmediately: Bool) {
         guard let request = pendingExternalInstallRequest else { return }
         pendingExternalInstallRequest = nil
-        let profile = NiniteProfile(
+        let profile = AtiaNiteProfile(
             name: request.profileName ?? "Confirmed External Link",
-            description: "Approved by user from ninitemac:// link",
+            description: "Approved by user from atianite:// link",
             appIds: request.appIds
         )
         applyProfile(profile)
@@ -669,13 +669,13 @@ public final class NiniteMacViewModel {
 
     public func dismissPendingExternalInstall() {
         pendingExternalInstallRequest = nil
-        statusBanner = "Cancelled external ninitemac:// install request."
+        statusBanner = "Cancelled external atianite:// install request."
     }
 
     public func saveCurrentSelectionAsProfile(name: String, description: String) {
         let cleanName = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !cleanName.isEmpty, !selectedAppIds.isEmpty else { return }
-        let profile = NiniteProfile(
+        let profile = AtiaNiteProfile(
             name: cleanName,
             description: description,
             appIds: Array(selectedAppIds).sorted()
@@ -685,7 +685,7 @@ public final class NiniteMacViewModel {
         statusBanner = "Saved profile \"\(cleanName)\"."
     }
 
-    public func deleteProfile(_ profile: NiniteProfile) {
+    public func deleteProfile(_ profile: AtiaNiteProfile) {
         savedProfiles.removeAll { $0.id == profile.id }
         try? profileManager.saveProfiles(savedProfiles)
     }
@@ -693,14 +693,14 @@ public final class NiniteMacViewModel {
     public func exportSelectedProfilePanel() {
         guard !selectedAppIds.isEmpty else { return }
         let panel = NSSavePanel()
-        panel.title = "Export NiniteMac Profile"
-        panel.nameFieldStringValue = "my-mac-setup.ninitemac"
-        panel.allowedContentTypes = [UTType(filenameExtension: "ninitemac") ?? .json]
+        panel.title = "Export AtiaNite Profile"
+        panel.nameFieldStringValue = "my-mac-setup.atianite"
+        panel.allowedContentTypes = [UTType(filenameExtension: "atianite") ?? .json]
 
         if panel.runModal() == .OK, let url = panel.url {
-            let profile = NiniteProfile(
+            let profile = AtiaNiteProfile(
                 name: url.deletingPathExtension().lastPathComponent,
-                description: "Exported from NiniteMac",
+                description: "Exported from AtiaNite",
                 appIds: Array(selectedAppIds).sorted()
             )
             do {
@@ -715,8 +715,12 @@ public final class NiniteMacViewModel {
 
     public func importProfilePanel() {
         let panel = NSOpenPanel()
-        panel.title = "Open .ninitemac Profile"
-        panel.allowedContentTypes = [UTType(filenameExtension: "ninitemac") ?? .json, .json]
+        panel.title = "Open .atianite Profile"
+        panel.allowedContentTypes = [
+            UTType(filenameExtension: "atianite") ?? .json,
+            UTType(filenameExtension: "ninitemac") ?? .json,
+            .json
+        ]
         panel.allowsMultipleSelection = false
 
         if panel.runModal() == .OK, let url = panel.url {

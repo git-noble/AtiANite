@@ -205,7 +205,7 @@ public actor SilentInstallerEngine {
         }
 
         let stagingDir = FileManager.default.temporaryDirectory
-            .appendingPathComponent("NiniteMac-\(app.id)-\(UUID().uuidString.prefix(8))", isDirectory: true)
+            .appendingPathComponent("AtiaNite-\(app.id)-\(UUID().uuidString.prefix(8))", isDirectory: true)
 
         var mountedVolume: URL?
         var shouldCleanupStaging = true
@@ -461,7 +461,7 @@ public actor SilentInstallerEngine {
             return "/usr/sbin/installer -verboseR -pkg \(escapedPkg) -target / > \(escapedLog) 2>&1"
         }.joined(separator: " && ")
 
-        let appleScript = "do shell script \"\(Self.escapeForAppleScriptDoubleQuotes(commands))\" with administrator privileges with prompt \"NiniteMac needs administrator permission once to install \(packages.count) package(s).\""
+        let appleScript = "do shell script \"\(Self.escapeForAppleScriptDoubleQuotes(commands))\" with administrator privileges with prompt \"AtiaNite needs administrator permission once to install \(packages.count) package(s).\""
 
         do {
             _ = try Self.runProcess(executable: "/usr/bin/osascript", arguments: ["-e", appleScript])
@@ -966,7 +966,7 @@ public actor SilentInstallerEngine {
         if process.terminationStatus != 0 {
             let errText = String(data: stderrData, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "Exit code \(process.terminationStatus)"
             throw NSError(
-                domain: "NiniteMac.Process",
+                domain: "AtiaNite.Process",
                 code: Int(process.terminationStatus),
                 userInfo: [NSLocalizedDescriptionKey: errText.isEmpty ? "Exit code \(process.terminationStatus)" : errText]
             )

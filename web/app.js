@@ -293,7 +293,7 @@ function getSelectedTokens() {
 
 function buildDeepLink(autostart = true) {
   const ids = [...state.selectedIds].sort().join(",");
-  return `ninitemac://install?apps=${encodeURIComponent(ids)}&autostart=${autostart ? "1" : "0"}`;
+  return `atianite://install?apps=${encodeURIComponent(ids)}&autostart=${autostart ? "1" : "0"}`;
 }
 
 function openInNiniteMacApp() {
@@ -304,13 +304,13 @@ function openInNiniteMacApp() {
 function downloadProfileFile() {
   const profile = {
     id: crypto.randomUUID ? crypto.randomUUID() : `profile-${Date.now()}`,
-    name: "NiniteMac Web Selection",
-    description: `Generated from NiniteMac Web Picker (${state.selectedIds.size} apps)`,
+    name: "AtiaNite Web Selection",
+    description: `Generated from AtiaNite Web Picker (${state.selectedIds.size} apps)`,
     createdAt: new Date().toISOString(),
     appIds: [...state.selectedIds].sort()
   };
   triggerDownload(
-    "my-mac-setup.ninitemac",
+    "my-mac-setup.atianite",
     JSON.stringify(profile, null, 2),
     "application/json"
   );
@@ -323,7 +323,7 @@ function buildBootstrapScript() {
 
   return `#!/bin/zsh
 # ==============================================================================
-# NiniteMac Single-Click Fresh-Mac Bootstrapper
+# AtiaNite (by AtiA) — Single-Click Fresh-Mac Bootstrapper
 # Selected apps (${items.length}): ${items.map((x) => x.token).join(", ")}
 # Zero Homebrew required — resolves official vendor URLs + SHA-256 directly.
 # ==============================================================================
@@ -331,15 +331,15 @@ set -euo pipefail
 
 DEEP_LINK="${deepLink}"
 
-# 1. If NiniteMac.app is already installed, hand off straight to the native app!
-if [[ -d "/Applications/NiniteMac.app" || -d "$HOME/Applications/NiniteMac.app" ]]; then
-  echo "🚀 Opening NiniteMac.app with your ${items.length} selected apps..."
+# 1. If AtiaNite.app is already installed, hand off straight to the native app!
+if [[ -d "/Applications/AtiaNite.app" || -d "$HOME/Applications/AtiaNite.app" ]]; then
+  echo "🚀 Opening AtiaNite.app with your ${items.length} selected apps..."
   open "$DEEP_LINK"
   exit 0
 fi
 
 echo "================================================================"
-echo "  NiniteMac — Unattended Fresh-Mac Installer (${items.length} apps)"
+echo "  AtiaNite (by AtiA) — Unattended Fresh-Mac Installer (${items.length} apps)"
 echo "  Direct official vendor downloads · Zero Homebrew required"
 echo "================================================================"
 echo ""
@@ -352,7 +352,7 @@ ARCH = "arm64" if platform.machine() == "arm64" else "x86_64"
 ARM_VARS = ["arm64_tahoe", "arm64_sequoia", "arm64_sonoma", "arm64_ventura", "arm64_monterey"]
 INTEL_VARS = ["tahoe", "sequoia", "sonoma", "ventura", "monterey"]
 PENDING_PKGS = []
-TMP_ROOT = tempfile.mkdtemp(prefix="ninitemac-bootstrap-")
+TMP_ROOT = tempfile.mkdtemp(prefix="atianite-bootstrap-")
 
 def verify_pkg_signature(pkg_path):
     proc = subprocess.run(["/usr/sbin/pkgutil", "--check-signature", pkg_path], capture_output=True, text=True)
@@ -369,7 +369,7 @@ def has_developer_team_id(app_path):
 
 def fetch_cask(token):
     url = f"https://formulae.brew.sh/api/cask/{token}.json"
-    req = urllib.request.Request(url, headers={"User-Agent": "NiniteMac-Bootstrap/1.0"})
+    req = urllib.request.Request(url, headers={"User-Agent": "AtiaNite-Bootstrap/1.0"})
     with urllib.request.urlopen(req, timeout=20) as resp:
         data = json.loads(resp.read().decode("utf-8"))
     version = data.get("version", "latest")
@@ -507,7 +507,7 @@ if PENDING_PKGS:
     print(f"\\n🔐 Installing {len(PENDING_PKGS)} signed .pkg bundle(s) with ONE administrator prompt...")
     cmds = " && ".join(f"/usr/sbin/installer -pkg {shlex.quote(p)} -target /" for _, p in PENDING_PKGS)
     escaped = cmds.replace("\\\\", "\\\\\\\\").replace('"', '\\\\"')
-    script = f'do shell script "{escaped}" with administrator privileges with prompt "NiniteMac needs administrator permission once to install {len(PENDING_PKGS)} signed package(s)."'
+    script = f'do shell script "{escaped}" with administrator privileges with prompt "AtiaNite needs administrator permission once to install {len(PENDING_PKGS)} signed package(s)."'
     subprocess.run(["/usr/bin/osascript", "-e", script], check=True)
     for name, _ in PENDING_PKGS:
         print(f"  ✅ Installed package: {name}")
@@ -520,13 +520,13 @@ PYEOF
 
 function downloadBootstrapScript() {
   const script = buildBootstrapScript();
-  triggerDownload("Install-NiniteMac-Bundle.command", script, "application/x-sh");
+  triggerDownload("Install-AtiaNite-Bundle.command", script, "application/x-sh");
 }
 
 function openHandoffModal() {
   const count = state.selectedIds.size;
   els.modalSubtitle.textContent = `Prepared unattended bundle for ${count} Mac app${count === 1 ? "" : "s"}.`;
-  els.terminalSnippet.textContent = `chmod +x ~/Downloads/Install-NiniteMac-Bundle.command && ~/Downloads/Install-NiniteMac-Bundle.command`;
+  els.terminalSnippet.textContent = `chmod +x ~/Downloads/Install-AtiaNite-Bundle.command && ~/Downloads/Install-AtiaNite-Bundle.command`;
   els.deepLinkPreview.textContent = buildDeepLink(true);
   els.handoffModal.classList.remove("hidden");
 }

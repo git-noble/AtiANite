@@ -1,4 +1,4 @@
-name: CI & Release NiniteMac
+name: CI & Release AtiaNite
 
 on:
   push:
@@ -32,8 +32,8 @@ jobs:
           swift --version
           node --version
 
-      - name: Run Swift unit & security tests (NiniteMacCoreTests)
-        working-directory: NiniteMacApp
+      - name: Run Swift unit & security tests (AtiaNiteCoreTests)
+        working-directory: AtiaNiteApp
         run: swift test
 
       - name: Verify Web Picker syntax & live catalog integrity
@@ -41,15 +41,15 @@ jobs:
           node --check web/app.js
           python3 scripts/verify-catalog.py --online
           diff -u shared/catalog.json web/catalog.json
-          diff -u shared/catalog.json NiniteMacApp/Sources/NiniteMacCore/Resources/catalog.json
+          diff -u shared/catalog.json AtiaNiteApp/Sources/AtiaNiteCore/Resources/catalog.json
 
-      - name: Build NiniteMac.app bundle (Apple Silicon arm64)
+      - name: Build AtiaNite.app bundle (Apple Silicon arm64)
         env:
           APP_VERSION: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || '1.0.0' }}
         run: ./scripts/build-app.sh
 
       - name: Verify app code signature
-        run: codesign --verify --deep --strict dist/NiniteMac.app
+        run: codesign --verify --deep --strict dist/AtiaNite.app
 
       - name: Package DMG, ZIP, and SHA256SUMS (on tagged release)
         if: startsWith(github.ref, 'refs/tags/v')
@@ -57,22 +57,22 @@ jobs:
           TAG_NAME: ${{ github.ref_name }}
         run: |
           mkdir -p dist/release-staging dist/release-assets
-          cp -R dist/NiniteMac.app dist/release-staging/
+          cp -R dist/AtiaNite.app dist/release-staging/
           ln -s /Applications dist/release-staging/Applications
 
-          DMG_PATH="dist/release-assets/NiniteMac-${TAG_NAME}-arm64.dmg"
-          ZIP_PATH="dist/release-assets/NiniteMac-${TAG_NAME}-arm64.zip"
+          DMG_PATH="dist/release-assets/AtiaNite-${TAG_NAME}-arm64.dmg"
+          ZIP_PATH="dist/release-assets/AtiaNite-${TAG_NAME}-arm64.zip"
 
           hdiutil create \
-            -volname "NiniteMac ${TAG_NAME}" \
+            -volname "AtiaNite ${TAG_NAME}" \
             -srcfolder dist/release-staging \
             -ov -format UDZO \
             "$DMG_PATH"
 
-          ditto -c -k --sequesterRsrc --keepParent dist/NiniteMac.app "$ZIP_PATH"
+          ditto -c -k --sequesterRsrc --keepParent dist/AtiaNite.app "$ZIP_PATH"
 
           cd dist/release-assets
-          shasum -a 256 "NiniteMac-${TAG_NAME}-arm64.dmg" "NiniteMac-${TAG_NAME}-arm64.zip" > SHA256SUMS.txt
+          shasum -a 256 "AtiaNite-${TAG_NAME}-arm64.dmg" "AtiaNite-${TAG_NAME}-arm64.zip" > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
       - name: Upload release assets for provenance & publishing
@@ -87,8 +87,8 @@ jobs:
         if: "!startsWith(github.ref, 'refs/tags/v')"
         uses: actions/upload-artifact@v4
         with:
-          name: NiniteMac-arm64-app
-          path: dist/NiniteMac.app
+          name: AtiaNite-arm64-app
+          path: dist/AtiaNite.app
           retention-days: 14
 
   publish-release:

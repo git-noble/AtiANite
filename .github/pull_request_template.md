@@ -8,9 +8,9 @@
 
 ## Verification Checklist
 
-- [ ] `cd NiniteMacApp && swift test` passes locally
+- [ ] `cd AtiaNiteApp && swift test` passes locally
 - [ ] `python3 scripts/verify-catalog.py --online` passes (if `shared/catalog.json` changed)
-- [ ] `shared/catalog.json`, `web/catalog.json`, and `NiniteMacApp/Sources/NiniteMacCore/Resources/catalog.json` are in sync
+- [ ] `shared/catalog.json`, `web/catalog.json`, and `AtiaNiteApp/Sources/AtiaNiteCore/Resources/catalog.json` are in sync
 - [ ] `node --check web/app.js` passes (if Web Picker changed)
 - [ ] `./scripts/build-app.sh` builds and signs cleanly on Apple Silicon
 
